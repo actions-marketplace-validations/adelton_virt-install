@@ -15,14 +15,14 @@ jobs:
   virt-install-almalinux-x86_64:
     runs-on: ubuntu-latest
     steps:
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/AlmaLinux-10-GenericCloud-latest.x86_64.qcow2
       - run: ssh root@vm1.example.com cat /proc/cmdline
   virt-install-almalinux-aarch64:
     runs-on: ubuntu-26.04-arm
     steps:
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://repo.almalinux.org/almalinux/10/cloud/aarch64/images/AlmaLinux-10-GenericCloud-latest.aarch64.qcow2
           osinfo: almalinux10
@@ -79,7 +79,7 @@ Required; no default.
 
 Example:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
 ```
@@ -100,7 +100,7 @@ runner:
 ```
     runs-on: ubuntu-latest
     steps:
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://www.example.com/pub/Linux-image-1.2.3.qcow2
           arch: aarch64
@@ -112,7 +112,7 @@ Name of the virtual machine (libvirt domain) to use. It will be also
 used to set up hostname resolution to the VM IP address in `/etc/hosts`,
 so after
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
           vm-name: ubuntu.example.test
@@ -138,9 +138,9 @@ be explicitly specified.
 
 Example:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
-          disk-url: https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2
+          disk-url: https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2
           osinfo: fedora41
 ```
 
@@ -157,7 +157,7 @@ Space-separated values for `virt-install` `--network` arguments.
 Example of using a bridge that presumably previous step in the job
 created:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
           network: bridge=custom1
@@ -173,7 +173,7 @@ bridge.
 
 For example:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64.img
           network: ./custom-network.xml
@@ -187,7 +187,7 @@ Additional command-line arguments to `virt-install`.
 
 Example of enabling a vsock host/guest interface for the VM:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
           args: --vsock cid.auto=yes
@@ -195,7 +195,7 @@ Example of enabling a vsock host/guest interface for the VM:
 
 Example of exporting a directory to the VM:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64.img
           args: >
@@ -206,7 +206,7 @@ Example of exporting a directory to the VM:
 Example of making Debian 13 actually boot without getting stuck
 finding the operating system in the image:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
           osinfo: debian13
@@ -235,23 +235,42 @@ minor customizations to the image before running the virtual machine.
 Example:
 
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
-          disk-url: https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/images/Fedora-Server-Guest-Generic-43-1.6.x86_64.qcow2
+          disk-url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Server/x86_64/images/Fedora-Server-Guest-Generic-44-1.7.x86_64.qcow2
           osinfo: fedora42
           virt-customize: >
             --ssh-inject root:file:/home/runner/.ssh/id_rsa.pub
-            --firstboot-command 'restorecon -rvv /root/.ssh'
+            --run-command 'setfiles -v -F /etc/selinux/targeted/contexts/files/file_contexts /root/.ssh'
             --link /dev/null:/etc/systemd/system/initial-setup.service
             --no-selinux-relabel
 ```
 
 The `virt-customize` runs a temporary virtual machine to edit the image.
-It uses host's kernel which in case of GitHub Actions' hosted Ubuntu
-runners will not run with SELinux enabled. If the operating system in
-the virtual machine runs with SELinux enabled, relabel of added files
-might be needed, either using `--selinux-relabel`, or a firstboot command
-as shown in the example above.
+It uses host's kernel and `libguestfs-tools` which in case of GitHub
+Actions' hosted Ubuntu runners will not run with SELinux enabled.
+If the operating system in the virtual machine runs with SELinux
+enabled, separate relabel of added files might be needed. By default
+the `/.autorelabel` file will be created by `virt-customize`, resulting
+in a long check and relabel of VM's whole filesystem upon the first boot.
+
+By using `--no-selinux-relabel` and `--run-command` with `setfiles`
+as shown above, we can target the relabel only to the files or directories
+we know have been changed and need the label set. This however works
+only if the architecture of the host and guest match.
+
+If the architectures are not the same,
+```
+            --firstboot-command 'restorecon -rvv /root/.ssh'
+            --no-selinux-relabel
+```
+can enable the targeted relabel during the VM's first boot. However,
+on Fedora 45+ this leads to an unlabeled
+`/usr/lib/virt-sysprep/firstboot.sh` and SELinux AVC denial, so additional
+workaround is needed, for example an extra
+[relabeling service](tests/restorecon-guestfs-firstboot.service) `--copy-in`
+and `--link` as shown in
+[.github/virt-install-params.yaml](.github/virt-install-params.yaml).
 
 Default: unset, meaning `virt-customize` will not be run.
 
@@ -264,7 +283,7 @@ Default: unset, console output not stored in a file.
 
 Example:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
           console-output-file: virsh-console-vm1.out
@@ -283,13 +302,18 @@ able to retrieve it from the DHCP.
 
 Example:
 ```
-      - uses: adelton/virt-install@v0.5
+      - uses: adelton/virt-install@v0.6
         with:
           disk-url: https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
           osinfo: ubuntu24.04
         id: run-server
       - run: echo 'We will set our client VMs to talk to ${{ steps.run-server.outputs.ip-address }}'
 ```
+
+## Changes
+
+See [changelog](CHANGELOG.md) for overview of changes against
+previous versions of this action.
 
 ## License
 
